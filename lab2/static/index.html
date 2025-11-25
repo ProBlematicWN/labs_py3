@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Заметки — Frontend</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 700px;
+            margin: 20px auto;
+        }
+        h1, h2 {
+            text-align: center;
+        }
+        .note {
+            border: 1px solid #aaa;
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 5px;
+        }
+        button {
+            margin-top: 5px;
+            padding: 5px 10px;
+            cursor: pointer;
+        }
+        input, textarea {
+            width: 100%;
+            padding: 6px;
+            margin-top: 5px;
+        }
+        .section {
+            margin-bottom: 30px;
+            border-top: 2px solid #ddd;
+            padding-top: 20px;
+        }
+    </style>
+</head>
+<body>
+
+<h1>Заметки — Frontend</h1>
+
+<div class="section">
+    <h2>Создать заметку</h2>
+    <input id="newTitle" placeholder="Заголовок">
+    <textarea id="newContent" placeholder="Содержимое"></textarea>
+    <button onclick="createNote()">Добавить</button>
+</div>
+
+<div class="section">
+    <h2>Все заметки</h2>
+    <button onclick="loadNotes()">Обновить список</button>
+    <button onclick="deleteAllNotes()">Удалить все заметки</button>
+    <div id="notes"></div>
+</div>
+
+<script>
+    const API = "http://localhost:8000";
+
+    async function loadNotes() {
+        const res = await fetch(`${API}/notes`);
+        const data = await res.json();
+        const container = document.getElementById("notes");
+        container.innerHTML = "";
+
+        data.forEach(note => {
+            const div = document.createElement("div");
+            div.className = "note";
+
+            div.innerHTML = `
+                <strong>ID: ${note.id}</strong>
+                <h3>${note.title}</h3>
+                <p>${note.content}</p>
+
+                <button onclick="loadNote(${note.id})">Открыть</button>
+                <button onclick="editNote(${note.id})">Изменить</button>
+                <button onclick="deleteNote(${note.id})">Удалить</button>
+
+                <div id="edit-${note.id}" style="display:none; margin-top:10px;">
+                    <input id="edit-title-${note.id}" value="${note.title}">
+                    <textarea id="edit-content-${note.id}">${note.content}</textarea>
+                    <button onclick="saveNote(${note.id})">Сохранить</button>
+                </div>
+            `;
+
+            container.appendChild(div);
+        });
+    }
+
+
+    async function createNote() {
+        const title = document.getElementById("newTitle").value;
+        const content = document.getElementById("newContent").value;
+
+        await fetch(`${API}/notes`, {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({title, content})
+        });
+
+        document.getElementById("newTitle").value = "";
+        document.getElementById("newContent").value = "";
+        loadNotes();
+    }
+
+
+    async function loadNote(id) {
+        const res = await fetch(`${API}/notes/${id}`);
+        const note = await res.json();
+        alert(`Заметка #${note.id}\n\n${note.title}\n\n${note.content}`);
+    }
+
+
+    function editNote(id) {
+        document.getElementById(`edit-${id}`).style.display = "block";
+    }
+
+
+    async function saveNote(id) {
+        const title = document.getElementById(`edit-title-${id}`).value;
+        const content = document.getElementById(`edit-content-${id}`).value;
+
+        await fetch(`${API}/notes/${id}`, {
+            method: "PUT",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({title, content})
+        });
+
+        loadNotes();
+    }
+
+
+    async function deleteNote(id) {
+        await fetch(`${API}/notes/${id}`, {method: "DELETE"});
+        loadNotes();
+    }
+
+
+    async function deleteAllNotes() {
+        await fetch(`${API}/notes`, {method: "DELETE"});
+        loadNotes();
+    }
+
+    loadNotes();
+</script>
+
+</body>
+</html>

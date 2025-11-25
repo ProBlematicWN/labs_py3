@@ -1,0 +1,98 @@
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>Notes</title></head>
+<body>
+<h2>Notes</h2>
+<p>Logged in as: <span id="user"></span> <button id="logoutBtn">Logout</button></p>
+
+<h3>Create note</h3>
+<form id="createForm">
+  <input id="title" placeholder="Title" required><br>
+  <textarea id="content" placeholder="Content"></textarea><br>
+  <button type="submit">Create</button>
+</form>
+
+<h3>All notes</h3>
+<button id="refresh">Refresh</button>
+<ul id="notesList"></ul>
+
+<script>
+const token = localStorage.getItem('token');
+const username = localStorage.getItem('username');
+if (!token) location.href = 'login.html';
+document.getElementById('user').textContent = username || '';
+
+document.getElementById('logoutBtn').addEventListener('click', async () => {
+  await fetch('/users/logout', {method:'POST', headers: {'Authorization': 'Bearer ' + token}});
+  localStorage.removeItem('token');
+  localStorage.removeItem('username');
+  location.href = 'login.html';
+});
+
+async function loadNotes(){
+  const res = await fetch('/notes');
+  const data = await res.json();
+  const list = document.getElementById('notesList');
+  list.innerHTML = '';
+  data.forEach(n => {
+    const li = document.createElement('li');
+    li.innerHTML = `<b>${n.title}</b> (id:${n.id})<br>${n.content}
+      <br>
+      <button onclick="edit(${n.id})">Edit</button>
+      <button onclick="del(${n.id})">Delete</button>
+    `;
+    list.appendChild(li);
+  });
+}
+
+document.getElementById('refresh').addEventListener('click', loadNotes);
+loadNotes();
+
+document.getElementById('createForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const title = document.getElementById('title').value;
+  const content = document.getElementById('content').value;
+  const res = await fetch('/notes', {
+    method:'POST',
+    headers: {
+      'Content-Type':'application/json',
+      'Authorization': 'Bearer ' + token
+    },
+    body: JSON.stringify({title, content})
+  });
+  if (res.ok) {
+    document.getElementById('title').value = '';
+    document.getElementById('content').value = '';
+    loadNotes();
+  } else {
+    alert('Error: ' + JSON.stringify(await res.json()));
+  }
+});
+
+window.edit = async function(id){
+  const newTitle = prompt('New title:');
+  if (newTitle === null) return;
+  const newContent = prompt('New content:');
+  if (newContent === null) return;
+  const res = await fetch('/notes/' + id, {
+    method: 'PUT',
+    headers: {
+      'Content-Type':'application/json',
+      'Authorization': 'Bearer ' + token
+    },
+    body: JSON.stringify({title: newTitle, content: newContent})
+  });
+  if (res.ok) loadNotes(); else alert('Error: ' + JSON.stringify(await res.json()));
+};
+
+window.del = async function(id){
+  if (!confirm('Delete note ' + id + '?')) return;
+  const res = await fetch('/notes/' + id, {
+    method: 'DELETE',
+    headers: {'Authorization': 'Bearer ' + token}
+  });
+  if (res.ok) loadNotes(); else alert('Error: ' + JSON.stringify(await res.json()));
+};
+</script>
+</body>
+</html>

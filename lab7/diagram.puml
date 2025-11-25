@@ -1,0 +1,108 @@
+@startuml
+
+'
+enum PaymentMethod {
+    CARD
+    PAYPAL
+    BANK_TRANSFER
+}
+
+enum PaymentStatus {
+    PENDING
+    PAID
+    FAILED
+}
+
+enum StageType {
+    FLIGHT
+    HOTEL
+    EXCURSION
+}
+
+'
+abstract class User {
+    - id: int
+    - name: str
+    - email: str
+    - password: str
+    + login(): bool
+    + logout(): void
+}
+
+class Client extends User {
+    + viewTours(): void
+    + makeBooking(): Booking
+}
+
+class Agent extends User {
+    + createTour(): Tour
+    + editTour(t: Tour): void
+    + viewClientBookings(): void
+}
+
+class Administrator extends User {
+    + manageUsers(): void
+    + monitorSystem(): void
+}
+
+' 
+class Tour {
+    - id: int
+    - title: str
+    - description: str
+    - price: float
+    - startDate: date
+    - endDate: date
+    + addStage(s: Stage): void
+    + editTour(): void
+}
+
+class Stage {
+    - id: int
+    - type: StageType
+    - location: str
+    - durationDays: int
+    + getInfo(): str
+}
+
+Tour *-- Stage
+
+Agent --> Tour
+
+' 
+class Booking {
+    - id: int
+    - participants: int
+    - options: str
+    - date: datetime
+    + confirm(): void
+    + cancel(): void
+}
+
+Client --> Booking
+Tour --> Booking
+
+' 
+class Payment {
+    - id: int
+    - amount: float
+    - method: PaymentMethod
+    - status: PaymentStatus
+    + pay(): bool
+    + refund(): bool
+}
+
+Booking *-- Payment
+
+' 
+class Review {
+    - id: int
+    - rating: int
+    - text: str
+    + publish(): void
+}
+
+Client --> Review
+Tour --> Review
+
+@enduml
